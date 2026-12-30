@@ -1,4 +1,4 @@
-const CACHE = "jarvis-hud-v1";
+const CACHE = "jarvis-hud-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -21,6 +21,8 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.pathname.includes("/gp/") || url.pathname.endsWith("/gp")) return;
 
   event.respondWith(
     caches.match(request).then((cached) => {
