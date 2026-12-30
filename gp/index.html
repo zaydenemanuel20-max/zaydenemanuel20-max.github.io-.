@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#07090d" />
+    <meta name="description" content="APEX GP — a playable Formula-style grand prix racing game with tire strategy, DRS, ERS, qualifying, and a 20-car grid." />
+    <title>APEX GP</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./css/style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three.module.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+
+    <div id="menu" class="screen">
+      <div class="hero">
+        <p class="kicker">Formula Grand Prix</p>
+        <h1>APEX GP</h1>
+        <p class="lede">A 20-car open-wheel race weekend: qualifying, tire wear, fuel load, DRS, ERS, pit stops, and four circuits.</p>
+        <div class="menu-actions">
+          <button data-mode="quick" class="primary">Quick Race</button>
+          <button data-mode="weekend">Grand Prix Weekend</button>
+          <button data-mode="timetrial">Time Trial</button>
+          <button data-mode="championship">Championship</button>
+        </div>
+        <button id="how-btn" class="ghost">How to drive</button>
+      </div>
+    </div>
+
+    <div id="setup" class="screen hidden">
+      <div class="panel wide">
+        <header>
+          <button class="ghost back" data-back="menu">Back</button>
+          <h2 id="setup-title">Race setup</h2>
+        </header>
+        <div class="setup-grid">
+          <section>
+            <h3>Team</h3>
+            <div id="team-list" class="choice-list"></div>
+          </section>
+          <section>
+            <h3>Driver</h3>
+            <div id="driver-list" class="choice-list"></div>
+            <h3>Circuit</h3>
+            <div id="track-list" class="choice-list"></div>
+          </section>
+          <section>
+            <h3>Session</h3>
+            <label>Laps <input id="laps" type="range" min="3" max="12" value="5" /><span id="laps-val">5</span></label>
+            <label>Difficulty
+              <select id="difficulty">
+                <option value="rookie" selected>Rookie</option>
+                <option value="pro">Pro</option>
+                <option value="legend">Legend</option>
+              </select>
+            </label>
+            <label>Weather
+              <select id="weather">
+                <option value="dry" selected>Dry</option>
+                <option value="mixed">Light rain</option>
+                <option value="wet">Wet</option>
+              </select>
+            </label>
+            <label>Start tires
+              <select id="compound">
+                <option value="soft">Soft</option>
+                <option value="medium" selected>Medium</option>
+                <option value="hard">Hard</option>
+                <option value="inter">Intermediate</option>
+                <option value="wet">Wet</option>
+              </select>
+            </label>
+            <label>Fuel load <input id="fuel" type="range" min="20" max="110" value="70" /><span id="fuel-val">70 kg</span></label>
+            <fieldset>
+              <legend>Assists</legend>
+              <label class="check"><input id="assist-tc" type="checkbox" checked /> Traction control</label>
+              <label class="check"><input id="assist-abs" type="checkbox" checked /> ABS</label>
+              <label class="check"><input id="assist-gear" type="checkbox" checked /> Auto gears</label>
+              <label class="check"><input id="assist-line" type="checkbox" /> Racing line assist</label>
+            </fieldset>
+            <button id="start-session" class="primary">Start session</button>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div id="how" class="screen hidden">
+      <div class="panel">
+        <header>
+          <button class="ghost back" data-back="menu">Back</button>
+          <h2>How to drive</h2>
+        </header>
+        <ul class="help">
+          <li><b>W / Up</b> throttle, <b>S / Down</b> brake, <b>A D / arrows</b> steer. Hold a steer key briefly for a small turn.</li>
+          <li>Racing line assist paints the ideal line. Green is flat, yellow is lift, red is brake.</li>
+          <li><b>Space</b> DRS on a straight when the light is ready</li>
+          <li><b>Shift</b> ERS overtake boost</li>
+          <li><b>B</b> request a pit stop, then follow the pit lane on the right</li>
+          <li><b>C</b> camera, <b>Q / E</b> gears if auto is off, <b>R</b> recover to the track. If you are stopped off the track, the car is recovered automatically.</li>
+          <li>On Rookie, <b>BRAKE</b> appears when the next corner is too fast for your speed.</li>
+          <li><b>Esc</b> pause. Brake in a straight line, then turn. Soft tires are faster and wear sooner.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="hud" class="hud hidden">
+      <div class="hud-top">
+        <div class="chip big" id="hud-pos">P1</div>
+        <div class="chip" id="hud-lap">LAP 1/5</div>
+        <div class="chip" id="hud-time">0:00.000</div>
+        <div class="chip" id="hud-delta">--.---</div>
+        <div class="chip" id="hud-sector">S1</div>
+      </div>
+      <ol id="hud-tower" class="tower"></ol>
+      <canvas id="minimap" width="180" height="180"></canvas>
+      <div class="hud-bottom">
+        <div class="speedo">
+          <div id="hud-gear" class="gear">1</div>
+          <div><span id="hud-speed">0</span><small>km/h</small></div>
+          <div class="rpm"><i id="hud-rpm"></i></div>
+        </div>
+        <div class="systems">
+          <div id="hud-drs" class="pill">DRS</div>
+          <div class="bar"><span>ERS</span><i id="hud-ers"></i></div>
+          <div class="tire-row"><b id="hud-tire">M</b><div class="bar"><span>WEAR</span><i id="hud-wear"></i></div></div>
+          <div id="hud-fuel" class="fuel">70.0 kg</div>
+        </div>
+      </div>
+      <div id="hud-msg" class="race-msg"></div>
+      <div id="hud-lights" class="lights" hidden>
+        <i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <div id="touch" class="touch">
+        <div class="touch-steer">
+          <button id="touch-left">◀</button>
+          <button id="touch-right">▶</button>
+        </div>
+        <div class="touch-pedals">
+          <button id="touch-drs">DRS</button>
+          <button id="touch-ers">ERS</button>
+          <button id="touch-brake">BRK</button>
+          <button id="touch-gas">GO</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="pause" class="screen hidden">
+      <div class="panel">
+        <h2>Paused</h2>
+        <button id="resume-btn" class="primary">Resume</button>
+        <button id="quit-btn" class="ghost">Quit to menu</button>
+      </div>
+    </div>
+
+    <div id="results" class="screen hidden">
+      <div class="panel wide">
+        <h2 id="results-title">Results</h2>
+        <ol id="results-list" class="results"></ol>
+        <div class="menu-actions">
+          <button id="results-next" class="primary">Continue</button>
+          <button id="results-menu" class="ghost">Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="standings" class="screen hidden">
+      <div class="panel">
+        <h2>Championship</h2>
+        <ol id="standings-list" class="results"></ol>
+        <button id="standings-next" class="primary">Next round</button>
+      </div>
+    </div>
+
+    <div id="error" class="screen hidden">
+      <div class="panel">
+        <h2>WebGL required</h2>
+        <p>This game needs a browser with WebGL to draw the circuit.</p>
+      </div>
+    </div>
+
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>
