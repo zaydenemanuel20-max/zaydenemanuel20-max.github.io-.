@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#031018" />
+    <meta name="description" content="JARVIS — a personal voice assistant HUD. Offline commands, optional AI chat, no accounts." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="JARVIS" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <title>JARVIS</title>
+    <script type="module" crossorigin src="./assets/index-xJIixt-P.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-B5fc_Myk.css">
+  </head>
+  <body>
+    <div id="app" class="app state-sleep" data-state="sleep">
+      <div class="bg-grid" aria-hidden="true"></div>
+      <div class="bg-vignette" aria-hidden="true"></div>
+      <div class="scanlines" aria-hidden="true"></div>
+
+      <section id="sleep-screen" class="sleep-screen">
+        <button id="wake-hit" class="wake-hit" type="button" aria-label="Wake JARVIS">
+          <span class="sleep-ring"></span>
+          <span class="sleep-core"></span>
+          <span class="sleep-kicker">STANDBY</span>
+          <span class="sleep-title">JARVIS</span>
+          <span class="sleep-hint">Say “Hey Jarvis, wake up” or tap to start</span>
+        </button>
+      </section>
+
+      <div id="boot-overlay" class="boot-overlay" hidden>
+        <div class="boot-lines" id="boot-lines"></div>
+      </div>
+
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <div>
+            <div class="brand-name">J.A.R.V.I.S.</div>
+            <div class="brand-sub">Personal interface</div>
+          </div>
+        </div>
+        <div class="top-clock" aria-live="polite">
+          <div id="top-time" class="top-time">--:--</div>
+          <div id="top-date" class="top-date">—</div>
+        </div>
+        <div class="top-actions">
+          <span id="mode-pill" class="pill">OFFLINE</span>
+          <button id="settings-btn" class="icon-btn" type="button" aria-label="Settings">⚙</button>
+        </div>
+      </header>
+
+      <main class="hud">
+        <aside class="panel left-panel">
+          <div class="panel-label">CHRONO</div>
+          <div id="side-time" class="side-time">--:--:--</div>
+          <div id="side-date" class="side-date">—</div>
+          <div class="stat-grid">
+            <div class="stat">
+              <span>SESSION</span>
+              <strong id="stat-uptime">00:00</strong>
+            </div>
+            <div class="stat">
+              <span>COMMANDS</span>
+              <strong id="stat-commands">0</strong>
+            </div>
+            <div class="stat">
+              <span>MIC</span>
+              <strong id="stat-mic">IDLE</strong>
+            </div>
+            <div class="stat">
+              <span>BRAIN</span>
+              <strong id="stat-brain">LOCAL</strong>
+            </div>
+          </div>
+          <div class="panel-label">TIMERS</div>
+          <ul id="timer-list" class="timer-list">
+            <li class="empty">No active timers</li>
+          </ul>
+          <div class="panel-label">REMINDERS</div>
+          <ul id="reminder-list" class="timer-list">
+            <li class="empty">No reminders</li>
+          </ul>
+        </aside>
+
+        <section class="stage">
+          <div class="core-wrap" id="core-wrap">
+            <div class="ring ring-a" aria-hidden="true"></div>
+            <div class="ring ring-b" aria-hidden="true"></div>
+            <div class="ring ring-c" aria-hidden="true"></div>
+            <div class="ticks" aria-hidden="true"></div>
+            <canvas id="core-canvas" width="640" height="640" aria-hidden="true"></canvas>
+          </div>
+          <div class="core-readout">
+            <div id="core-state" class="core-state">STANDBY</div>
+            <div id="core-sub" class="core-sub">Awaiting wake</div>
+          </div>
+          <div class="wave" id="wave" aria-hidden="true"></div>
+          <p id="transcript" class="transcript">Systems dark. Wake me when you are ready.</p>
+          <div id="open-fallback" class="open-fallback" hidden></div>
+        </section>
+
+        <aside class="panel right-panel">
+          <div class="panel-label">COMMAND LOG</div>
+          <ol id="command-log" class="command-log">
+            <li class="empty">No commands yet</li>
+          </ol>
+          <div class="panel-label">STATUS</div>
+          <ul class="status-list">
+            <li><span>Voice</span><strong id="status-voice">Ready</strong></li>
+            <li><span>Wake word</span><strong id="status-wake">Off</strong></li>
+            <li><span>Memory</span><strong id="status-memory">0 turns</strong></li>
+            <li><span>Network</span><strong id="status-net">—</strong></li>
+          </ul>
+        </aside>
+      </main>
+
+      <footer class="dock">
+        <form id="command-form" class="command-form" autocomplete="off">
+          <label class="sr-only" for="command-input">Type a command</label>
+          <input id="command-input" name="command" type="text" maxlength="400" placeholder="Type a command, or tap the core to talk" />
+          <button class="send-btn" type="submit">Send</button>
+        </form>
+        <button id="talk-btn" class="talk-btn" type="button" aria-pressed="false">
+          <span class="talk-dot"></span>
+          <span id="talk-label">Tap to talk</span>
+        </button>
+      </footer>
+
+      <div id="toasts" class="toasts" aria-live="assertive"></div>
+
+      <dialog id="settings-dialog" class="settings">
+        <form method="dialog" id="settings-form" class="settings-card">
+          <header>
+            <h2>Settings</h2>
+            <button class="icon-btn" value="cancel" aria-label="Close">✕</button>
+          </header>
+          <p class="settings-note">Everything stays on this device. No account, no tracking.</p>
+
+          <label>
+            Your name
+            <input id="set-name" type="text" maxlength="32" />
+          </label>
+
+          <label class="check">
+            <input id="set-wake" type="checkbox" />
+            Listen for “Hey Jarvis” when the browser allows it
+          </label>
+
+          <label>
+            Voice
+            <select id="set-voice"></select>
+          </label>
+
+          <fieldset>
+            <legend>Optional AI brain</legend>
+            <p class="settings-note">Paste a key only if you want open-ended chat. Built-in commands work with no key. The key is stored in this browser only.</p>
+            <label>
+              API key
+              <input id="set-key" type="password" autocomplete="off" placeholder="Leave blank for offline mode" />
+            </label>
+            <label>
+              Base URL
+              <input id="set-base" type="url" placeholder="https://api.openai.com/v1" />
+            </label>
+            <label>
+              Model
+              <input id="set-model" type="text" placeholder="gpt-4o-mini" />
+            </label>
+          </fieldset>
+
+          <div class="settings-actions">
+            <button type="button" id="clear-memory" class="ghost">Clear memory</button>
+            <button type="button" id="clear-key" class="ghost">Remove API key</button>
+            <button type="submit" class="primary" value="save">Save</button>
+          </div>
+        </form>
+      </dialog>
+    </div>
+  </body>
+</html>
